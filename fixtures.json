@@ -1,0 +1,162 @@
+[
+ {
+  "id": 0,
+  "topic": "credit-risk",
+  "text": "credit_risk reject-inference bounds funded PD between 1.4x and 1.9x"
+ },
+ {
+  "id": 1,
+  "topic": "credit-risk",
+  "text": "credit_risk OOT validation window starts 2013Q1 with grade lever"
+ },
+ {
+  "id": 2,
+  "topic": "credit-risk",
+  "text": "noted credit-risk detail 0: credit interacts with ead during normal operation"
+ },
+ {
+  "id": 3,
+  "topic": "credit-risk",
+  "text": "credit-risk observation 1: risk measurement recorded for later reference"
+ },
+ {
+  "id": 4,
+  "topic": "credit-risk",
+  "text": "credit-risk update 2: pd and reject both appear in the pipeline logs"
+ },
+ {
+  "id": 5,
+  "topic": "credit-risk",
+  "text": "credit-risk note 3: ead config value confirmed stable across runs"
+ },
+ {
+  "id": 6,
+  "topic": "credit-risk",
+  "text": "noted credit-risk detail 4: lgd interacts with odds during normal operation"
+ },
+ {
+  "id": 7,
+  "topic": "credit-risk",
+  "text": "credit-risk observation 5: reject measurement recorded for later reference"
+ },
+ {
+  "id": 8,
+  "topic": "vector-db",
+  "text": "LEANN PR 538 merged upstream at commit 2089a66 after verification"
+ },
+ {
+  "id": 9,
+  "topic": "vector-db",
+  "text": "LEANN ml-stats index uses overlap 32 vs default 128 elsewhere"
+ },
+ {
+  "id": 10,
+  "topic": "vector-db",
+  "text": "vector-db observation 8: leann measurement recorded for later reference"
+ },
+ {
+  "id": 11,
+  "topic": "vector-db",
+  "text": "vector-db update 9: ivf and embedding both appear in the pipeline logs"
+ },
+ {
+  "id": 12,
+  "topic": "vector-db",
+  "text": "vector-db note 10: hnsw config value confirmed stable across runs"
+ },
+ {
+  "id": 13,
+  "topic": "vector-db",
+  "text": "noted vector-db detail 11: diskann interacts with index during normal operation"
+ },
+ {
+  "id": 14,
+  "topic": "vector-db",
+  "text": "vector-db observation 12: embedding measurement recorded for later reference"
+ },
+ {
+  "id": 15,
+  "topic": "vector-db",
+  "text": "vector-db update 13: passage and vector both appear in the pipeline logs"
+ },
+ {
+  "id": 16,
+  "topic": "agent-fleet",
+  "text": "fleet-sandbox bwrap ro-binds root with rw cwd and state dirs"
+ },
+ {
+  "id": 17,
+  "topic": "agent-fleet",
+  "text": "fleet-delegate gained pi and devin targets plus depth caps"
+ },
+ {
+  "id": 18,
+  "topic": "agent-fleet",
+  "text": "agent-fleet update 16: fleet and bwrap both appear in the pipeline logs"
+ },
+ {
+  "id": 19,
+  "topic": "agent-fleet",
+  "text": "agent-fleet note 17: delegate config value confirmed stable across runs"
+ },
+ {
+  "id": 20,
+  "topic": "agent-fleet",
+  "text": "noted agent-fleet detail 18: sandbox interacts with router during normal operation"
+ },
+ {
+  "id": 21,
+  "topic": "agent-fleet",
+  "text": "agent-fleet observation 19: bwrap measurement recorded for later reference"
+ },
+ {
+  "id": 22,
+  "topic": "agent-fleet",
+  "text": "agent-fleet update 20: aider and gemini both appear in the pipeline logs"
+ },
+ {
+  "id": 23,
+  "topic": "agent-fleet",
+  "text": "agent-fleet note 21: router config value confirmed stable across runs"
+ },
+ {
+  "id": 24,
+  "topic": "disk-space",
+  "text": "WSL VHDX compacted to ~59GB after models moved to D drive"
+ },
+ {
+  "id": 25,
+  "topic": "disk-space",
+  "text": "fstrim trimmed 948 GiB on dev sdd before diskpart compact"
+ },
+ {
+  "id": 26,
+  "topic": "disk-space",
+  "text": "disk-space note 24: vhdx config value confirmed stable across runs"
+ },
+ {
+  "id": 27,
+  "topic": "disk-space",
+  "text": "noted disk-space detail 25: compact interacts with wsl during normal operation"
+ },
+ {
+  "id": 28,
+  "topic": "disk-space",
+  "text": "disk-space observation 26: fstrim measurement recorded for later reference"
+ },
+ {
+  "id": 29,
+  "topic": "disk-space",
+  "text": "disk-space update 27: diskpart and symlink both appear in the pipeline logs"
+ },
+ {
+  "id": 30,
+  "topic": "disk-space",
+  "text": "disk-space note 28: wsl config value confirmed stable across runs"
+ },
+ {
+  "id": 31,
+  "topic": "disk-space",
+  "text": "noted disk-space detail 29: models interacts with storage during normal operation"
+ }
+]
