@@ -68,6 +68,28 @@ quality vs pre-Option-A behavior, on a fixture with known topic boundaries.
 
 - [x] Phase 1: fixtures + harness + scorer built, smoke-tested end-to-end
 - [x] Phase 2: preflight review + resume/dedup/server-ensure hardening
-- [ ] Phase 3: full run (3 variants) — launched background
+- [ ] Phase 3: full run (3 variants) — launched background; RESUMED after
+      llama-server OOM-kill (hardened: auto ensure+retry, 8 restarts/variant)
 - [ ] Phase 4: score + decision per proposal §5 gates, write findings.md,
       update umbrella plan + ARCHITECTURE.md if decision changes shipped state
+
+## Phase 5 (follow-up, from /reframe + /sharpen 2026-12-12) — deeper eval
+
+Current harness measures compression fidelity on synthetic fixtures. The
+sharpened version evaluates the consolidation layer as a memory-systems
+experiment:
+
+- Real material: replay production `~/.optmem/memory/LOG.txt` memories and
+  real agent-issued recall queries — not generated fixtures
+- Rubric-based LLM judge for boundary fidelity (replace/augment jaccard proxy)
+- Invention probes alongside retention (does the summary hallucinate?)
+- Real counterfactual: flat FTS5-only recall with NO TREE at all
+- Cost accounting: tokens+time per compression, amortized per durable memory
+- Paired comparison: identical blocks across variants; pre-registered
+  ship/iterate/revert thresholds per mechanism
+- Open-choice prototypes: does clause grammar survive upward through tree
+  levels? does the recall-merge instruction matter when the compressing
+  agent cannot run tools?
+- Statistical honesty: n=1 fixture per variant is a smoke test, not an
+  experiment — either multiple topics/seeds or scope claims accordingly
+- Leave to user: corpus scope, threshold values, ship decisions
