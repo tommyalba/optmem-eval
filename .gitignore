@@ -1,2 +1,5 @@
 stores/
 __pycache__/
+
+# local planning — never publish
+.planning/
