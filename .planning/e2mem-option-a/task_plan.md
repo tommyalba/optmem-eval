@@ -1,7 +1,7 @@
 # E2Mem Option-A measurement — task plan
 
 Parent plan: `~/docs/systems/optmem/.planning/optmem-v2/` (umbrella OptMem v2).
-Proposal: `~/.config/local-agent/.planning/done/e2mem-structural/proposal.md` §5.
+Proposal: `~/docs/systems/optmem/.planning/e2mem-structural/proposal.md` §5.
 
 ## Goal
 
