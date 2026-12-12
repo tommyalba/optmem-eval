@@ -74,6 +74,9 @@ def jac(a, b):
     return len(a & b) / len(a | b) if a | b else 0.0
 
 
+RESTARTS = {"count": 0, "max": 8}
+
+
 def llm(prompt, timeout=600):
     payload = {"model": "local", "temperature": 0.0, "max_tokens": 300,
                "chat_template_kwargs": {"enable_thinking": False},
@@ -86,8 +89,22 @@ def llm(prompt, timeout=600):
         LLAMA + "/v1/chat/completions",
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)["choices"][0]["message"]["content"]
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)["choices"][0]["message"]["content"]
+    except Exception:
+        # server died mid-run (OOM-kill observed 2026-12-12): restart
+        # once per call, bounded per variant
+        if RESTARTS["count"] >= RESTARTS["max"]:
+            raise
+        RESTARTS["count"] += 1
+        print(f"  [server] restart #{RESTARTS['count']} after llm "
+              f"failure", flush=True)
+        if not ensure_server():
+            raise
+        time.sleep(5)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)["choices"][0]["message"]["content"]
 
 
 def transform(prompt, variant):
@@ -133,6 +150,7 @@ def seed(d):
 
 
 def run_variant(variant):
+    RESTARTS["count"] = 0
     d = os.path.join(STATE, f"mem-{variant}")
     rec = {"variant": variant, "started": time.time(),
            "compressions": 0, "invalid": 0, "llm_calls": 0,
