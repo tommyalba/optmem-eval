@@ -299,10 +299,11 @@ def clause_topics(text):
 def score(d, rec):
     summaries = read_tree_summaries(d)
     # boundary purity: clause attributable to ONE topic if best score
-    # beats second by margin; blended otherwise
+    # beats second by margin; blended otherwise. Skipped entirely
+    # without gold vocab (real-corpus mode).
     pure = blended = 0
     per_level = {}
-    for s in summaries:
+    for s in ([] if not TOPIC_VOCAB else summaries):
         for cl in clause_topics(s["text"]):
             b, sec = cl["best"], cl["second"]
             lvl = s["size"]
