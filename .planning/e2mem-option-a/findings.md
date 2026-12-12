@@ -26,3 +26,21 @@
   failed call, bounded at 8 restarts/variant; `run_variant` resets the
   budget. Relaunched pid 166561 — `current` resumed mid-tree via
   pending(), no-hints/baseline will follow.
+
+## 2026-12-12 — FULL RUN COMPLETE: flat/null result across variants
+
+| variant | purity | retention | invalid | complete |
+|---|---|---|---|---|
+| current | 0.500 | 7/8 | 3 | yes |
+| no-hints | 0.463 | 8/8 | — | yes |
+| baseline | 0.534 | 6/8 | — | yes |
+
+**The Option-A mechanisms show no measurable benefit on this fixture.**
+Baseline purity is highest; retention differences are within noise
+(±1 fact). Caveats: n=1 fixture, jaccard-proxy purity metric, 4B
+compressor, temp=0. Interpretation options: (a) mechanisms genuinely
+don't help at this scale/model, (b) fixture too easy — boundaries were
+contiguous topics the model could infer anyway, (c) metric can't see
+the benefit (purity measures clause-topic mapping, not downstream
+recall utility). This is exactly what Phase 5 (real corpus, LLM
+judge, no-TREE counterfactual, downstream probes) exists to resolve.
