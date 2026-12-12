@@ -3,3 +3,5 @@ __pycache__/
 
 # local planning — never publish
 .planning/
+results-e2mem-real.jsonl
+stores-real/

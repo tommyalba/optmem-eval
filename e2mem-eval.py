@@ -24,9 +24,35 @@ import json, os, re, subprocess, sys, time, urllib.request
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MEMO = os.path.expanduser("~/.optmem/memo")
 LLAMA = "http://127.0.0.1:8080"
-FIXTURES = json.load(open(os.path.join(ROOT, "fixtures.json")))
-OUT = os.path.join(ROOT, "results-e2mem.jsonl")
-STATE = os.path.join(ROOT, "stores")
+REAL_N = int(os.environ.get("E2MEM_REAL", "0"))
+LINE_RE = re.compile(r"^#(\d+)\s+(\d{4}-\d{2}-\d{2})\s+(.*?)\s*$")
+
+
+def load_fixtures():
+    """E2MEM_REAL=N: last N production LOG.txt memories as fixtures.
+    topic=None -> purity/retention metrics skip (no gold labels)."""
+    global FIXTURES, TOPIC_VOCAB, FACT_MEM
+    if REAL_N:
+        log = os.path.expanduser("~/.optmem/memory/LOG.txt")
+        rows = []
+        for ln in open(log):
+            m = LINE_RE.match(ln.rstrip("\n"))
+            if m:
+                rows.append(m.group(3))
+        FIXTURES = [{"id": i, "topic": None, "text": t}
+                    for i, t in enumerate(rows[-REAL_N:])]
+        TOPIC_VOCAB = {}
+        FACT_MEM = {}
+        print(f"real-corpus mode: {len(FIXTURES)} memories "
+              f"(LOG tail)", flush=True)
+    else:
+        FIXTURES = json.load(open(os.path.join(ROOT, "fixtures.json")))
+
+
+load_fixtures()
+OUT = os.path.join(ROOT, "results-e2mem-real.jsonl"
+                   if REAL_N else "results-e2mem.jsonl")
+STATE = os.path.join(ROOT, "stores-real" if REAL_N else "stores")
 
 TOPIC_VOCAB = {}
 import importlib.util
@@ -34,8 +60,9 @@ spec = importlib.util.spec_from_file_location(
     "fx", os.path.join(ROOT, "fixtures.py"))
 fx = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fx)
-for topic, spec_ in fx.TOPICS.items():
-    TOPIC_VOCAB[topic] = set(spec_["vocab"])
+if not REAL_N:
+    for topic, spec_ in fx.TOPICS.items():
+        TOPIC_VOCAB[topic] = set(spec_["vocab"])
 
 # rare probe term per gold fact (manual — distinctive, survives paraphrase)
 FACT_PROBES = [
@@ -49,11 +76,11 @@ FACT_PROBES = [
     ("fstrim", "948"),
 ]
 # map fact -> memory id: facts are first 2 texts per topic
-FACT_MEM = {}
-for t_i, (topic, spec_) in enumerate(fx.TOPICS.items()):
-    for j, fact in enumerate(spec_["facts"]):
-        probe = FACT_PROBES[t_i * 2 + j][1]
-        FACT_MEM[probe] = t_i * 8 + j
+if not REAL_N:
+    for t_i, (topic, spec_) in enumerate(fx.TOPICS.items()):
+        for j, fact in enumerate(spec_["facts"]):
+            probe = FACT_PROBES[t_i * 2 + j][1]
+            FACT_MEM[probe] = t_i * 8 + j
 
 VARIANTS = ["current", "no-hints", "baseline"]
 
@@ -199,7 +226,16 @@ def run_variant(variant):
                             f"{(r.stderr or r.stdout)[:200]}")
             break
         rec["compressions"] += 1
-        rec["summaries"].append({"block": block, "text": line})
+        if REAL_N:
+            lo_s, hi_s = block.split("-")
+            src = " ".join(f["text"] for f in
+                          FIXTURES[int(lo_s):int(hi_s) + 1])
+            st, tt = terms(line), terms(src)
+            g = round(len(st & tt) / len(st), 3) if st else None
+            rec["summaries"].append({"block": block,
+                                     "grounding": g})
+        else:
+            rec["summaries"].append({"block": block, "text": line})
         if rec["compressions"] % 10 == 0:
             print(f"  [{variant}] {rec['compressions']} compressions, "
                   f"{rec['llm_secs']:.0f}s llm", flush=True)
@@ -279,7 +315,8 @@ def score(d, rec):
                 blended += 1
                 per_level[lvl][1] += 1
     total_clauses = pure + blended
-    purity = round(pure / total_clauses, 3) if total_clauses else None
+    purity = (round(pure / total_clauses, 3)
+              if total_clauses and TOPIC_VOCAB else None)
 
     # fact retention: probe term in ANY ancestor summary of the fact's
     # level-2 parent block
@@ -307,7 +344,12 @@ def score(d, rec):
                             "retained": found})
 
     # cost
-    n_bytes = sum(len(s["text"].encode()) for s in summaries)
+    n_bytes = sum(len(s.get("text", "") or "") .encode()
+                  for s in summaries) if not REAL_N else None
+    grounds = [s.get("grounding") for s in rec.get("summaries", [])
+               if s.get("grounding") is not None]
+    mean_grounding = (round(sum(grounds) / len(grounds), 3)
+                      if grounds else None)
     n_clauses = total_clauses
     wake_ok = True
     try:
@@ -331,9 +373,11 @@ def score(d, rec):
         "clauses": n_clauses,
         "boundary_purity": purity,
         "purity_by_level": {str(k): v for k, v in per_level.items()},
-        "fact_retention": f"{retained}/{len(FACT_MEM)}",
+        "fact_retention": (f"{retained}/{len(FACT_MEM)}"
+                           if FACT_MEM else None),
         "facts": fact_detail,
         "wake_ok": wake_ok,
+        "mean_grounding": mean_grounding,
     }
 
 
