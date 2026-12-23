@@ -9,8 +9,11 @@ pick the better summary given the identical source memories, then repeat
 with A/B swapped to measure position bias.
 
 Privacy: sources and summaries derive from real memories — output goes
-to results-b2.jsonl which is gitignored. Only aggregate stats are safe
-to print/commit.
+to results-b2.jsonl which is gitignored and must stay that way. Judge
+`reason` strings MAY quote memory content (they are the adjudication
+payload — keep them in the gitignored artifact only, never print or
+commit). Exception text is NOT persisted (class name only) since HTTP
+errors can embed request details.
 
 Usage: python3 b2-judge.py [--pairs current:no-hints ...] [--limit N]
 """
@@ -144,8 +147,9 @@ def main():
                  if pairs_arg else list(combinations(VARIANTS, 2)))
 
     summaries = {v: [strip_tags(l) for l in read_pairs(v)] for v in VARIANTS}
-    n = min(len(summaries[v]) for v in VARIANTS)
-    sources = read_sources()[:n]
+    sources = read_sources()
+    # bound by ALL inputs: a short LOG must shrink n, not IndexError mid-run
+    n = min([len(summaries[v]) for v in VARIANTS] + [len(sources)])
     print(f"positions={n} variant-pairs={pair_list} judge={JUDGE_MODEL}",
           flush=True)
 
@@ -177,7 +181,9 @@ def main():
                 try:
                     res = judge(src, a_txt, b_txt)
                 except Exception as e:
-                    res = {"verdict": "ERROR", "reason": str(e)[:200]}
+                    # class name only — str(e) can embed request/response
+                    # details; the gitignored JSONL is not a secrets sink
+                    res = {"verdict": "ERROR", "reason": type(e).__name__}
                 rec = {"va": va, "vb": vb, "pos": pos, "order": order,
                        "a_var": a_var, "b_var": b_var,
                        "verdict": res["verdict"], "reason": res["reason"],

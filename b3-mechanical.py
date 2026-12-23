@@ -52,12 +52,13 @@ def orphan_ids(summary, src):
 
 def status_inflation(summary, src):
     """Flag strong-outcome terms in the summary absent verbatim from
-    sources, but only when the sources contain NO strong-status term at
-    all — i.e. the summary upgraded a weak/neutral status to a completed
-    one. If sources already use strong terms, paraphrase is plausible."""
-    src_lower = src.lower()
-    if STRONG_RE.search(src):
+    sources, gated on the sources containing a WEAK-status term
+    (open/proposed/pending/...) so we only flag when a status contrast
+    plausibly exists. If sources already use strong terms, paraphrase
+    is plausible and we stay silent."""
+    if STRONG_RE.search(src) or not WEAK_RE.search(src):
         return []
+    src_lower = src.lower()
     return sorted({m.group(1).lower() for m in STRONG_RE.finditer(summary)
                    if m.group(1).lower() not in src_lower})
 
@@ -75,15 +76,22 @@ def orphan_numbers(summary, src):
 def main():
     summaries = {v: [b3.strip_tags(l) for l in b3.read_pairs(v)]
                  for v in b3.VARIANTS}
-    n = min(len(summaries[v]) for v in b3.VARIANTS)
-    sources = b3.read_sources()[:n]
+    sources = b3.read_sources()
+    n = min([len(summaries[v]) for v in b3.VARIANTS] + [len(sources)])
+    sources = sources[:n]
 
     judge = {}
     if os.path.exists(JUDGE_OUT):
         for l in open(JUDGE_OUT):
-            r = json.loads(l)
-            judge[(r["pos"], r["variant"])] = r["verdict"]
+            try:
+                r = json.loads(l)
+                judge[(r["pos"], r["variant"])] = r["verdict"]
+            except (json.JSONDecodeError, KeyError):
+                continue
 
+    # rewrite, don't append: every run recomputes all cells, so appending
+    # would duplicate (pos, variant) keys for downstream consumers
+    out = open(OUT, "w")
     rows = []
     for pos in range(n):
         for v in b3.VARIANTS:
@@ -101,21 +109,27 @@ def main():
             rows.append({"pos": pos, "variant": v,
                          "verdict": judge.get((pos, v)),
                          "flags": flags})
-            with open(OUT, "a") as f:
-                f.write(json.dumps(rows[-1]) + "\n")
+            out.write(json.dumps(rows[-1]) + "\n")
+    out.close()
 
     flagged = [r for r in rows if r["flags"]]
     print(f"cells={len(rows)} mechanically_flagged={len(flagged)}")
     inv = [r for r in rows if r["verdict"] == "INVENTS"]
     caught = [r for r in inv if r["flags"]]
     print(f"judge INVENTS={len(inv)} caught_by_mech={len(caught)}")
+    # stdout shows flag KEYS only — matched tokens are memory-derived
+    # content and stay inside the gitignored JSONL (adjudication needs
+    # them there; logs/terminal output must not carry them)
+    def keys(r):
+        return sorted(r["flags"])
     for r in inv:
         mark = "CAUGHT" if r["flags"] else "missed"
-        print(f"  pos{r['pos']:>2} {r['variant']:<9} {mark}  flags={r['flags']}")
+        print(f"  pos{r['pos']:>2} {r['variant']:<9} {mark}  flags={keys(r)}")
     fp = [r for r in flagged if r["verdict"] != "INVENTS"]
     print(f"mech flags on non-INVENTS cells (candidate FP)={len(fp)}")
     for r in fp[:10]:
-        print(f"  pos{r['pos']:>2} {r['variant']:<9} verdict={r['verdict']} flags={r['flags']}")
+        print(f"  pos{r['pos']:>2} {r['variant']:<9} "
+              f"verdict={r['verdict']} flags={keys(r)}")
 
 
 if __name__ == "__main__":

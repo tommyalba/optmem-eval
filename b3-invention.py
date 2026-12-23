@@ -12,8 +12,10 @@ One judgment per summary per position: 24 positions x 3 variants = 72
 calls (vs b2-judge.py's pairwise A/B comparisons).
 
 Privacy: sources and summaries derive from real memories — output goes
-to results-b3.jsonl which is gitignored. Only aggregate stats are safe
-to print/commit.
+to results-b3.jsonl which is gitignored and must stay that way. Judge
+`reason` strings MAY quote memory content (they are the adjudication
+payload — keep them in the gitignored artifact only, never print or
+commit). Exception text is NOT persisted (class name only).
 
 Usage: python3 b3-invention.py [--variants current,no-hints] [--limit N]
        [--sleep S]
@@ -153,11 +155,14 @@ def main():
 
     variants = ([v.strip() for v in variants_arg.split(",") if v.strip()]
                 if variants_arg else VARIANTS)
+    if not variants:
+        sys.exit("--variants produced an empty selection")
 
     summaries = {v: [strip_tags(l) for l in read_pairs(v)]
                  for v in variants}
-    n = min(len(summaries[v]) for v in variants)
-    sources = read_sources()[:n]
+    sources = read_sources()
+    # bound by ALL inputs: a short LOG must shrink n, not IndexError mid-run
+    n = min([len(summaries[v]) for v in variants] + [len(sources)])
     print(f"positions={n} variants={variants} judge={JUDGE_MODEL}",
           flush=True)
 
@@ -184,7 +189,8 @@ def main():
             try:
                 res = judge(src, s)
             except Exception as e:
-                res = {"verdict": "ERROR", "reason": str(e)[:200]}
+                # class name only — str(e) can embed request details
+                res = {"verdict": "ERROR", "reason": type(e).__name__}
             rec = {"variant": v, "pos": pos,
                    "verdict": res["verdict"], "reason": res["reason"],
                    "judge": JUDGE_MODEL,
