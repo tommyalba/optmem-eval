@@ -5,3 +5,6 @@ __pycache__/
 .planning/
 results-e2mem-real.jsonl
 stores-real/
+results-b2.jsonl
+results-b2-*.jsonl
+results-b3*.jsonl
